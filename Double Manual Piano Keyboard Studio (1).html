@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Double Manual Piano Keyboard Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* Custom typography and subtle tactile polish for the double-manual keyboard */
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 55%, #090d16 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .mono-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Wood-cheek side accents reminiscent of a classic double-manual harpsichord / organ console */
+    .console-shell {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow:
+        0 24px 60px -15px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .manual-housing {
+      background: linear-gradient(180deg, #111827 0%, #0b0f19 100%);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Piano key styling: each manual has 26 sequential keys (white + black) */
+    .keys-strip {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      height: 182px;
+      width: 100%;
+    }
+
+    @media (max-width: 640px) {
+      .keys-strip {
+        height: 152px;
+      }
+    }
+
+    .white-key {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 100%;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 78%, #e2e8f0 100%);
+      color: #0f172a;
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 5px solid #cbd5e1;
+      border-radius: 0 0 9px 9px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 4px 8px rgba(0, 0, 0, 0.35);
+      transition: transform 60ms ease, box-shadow 60ms ease, background 80ms ease;
+      cursor: pointer;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 8px;
+      z-index: 1;
+    }
+
+    .white-key:last-child {
+      border-right: none;
+    }
+
+    .white-key:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 80%, #dbeafe 100%);
+    }
+
+    .white-key.active {
+      transform: translateY(3px);
+      border-bottom-width: 2px;
+      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 85%, #7dd3fc 100%);
+      box-shadow:
+        inset 0 2px 6px rgba(2, 132, 199, 0.25),
+        0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .manual-bottom .white-key.active {
+      background: linear-gradient(180deg, #ede9fe 0%, #ddd6fe 85%, #c4b5fd 100%);
+      box-shadow:
+        inset 0 2px 6px rgba(109, 40, 217, 0.25),
+        0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Black key positioned cleanly over the boundary between white keys */
+    .black-key {
+      position: absolute;
+      top: 0;
+      height: 61%;
+      background: linear-gradient(180deg, #334155 0%, #1e293b 24%, #090d16 100%);
+      color: #f8fafc;
+      border: 1px solid #020617;
+      border-bottom: 5px solid #020617;
+      border-radius: 0 0 7px 7px;
+      box-shadow:
+        0 6px 12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.22);
+      transition: transform 60ms ease, box-shadow 60ms ease, background 80ms ease;
+      cursor: pointer;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 6px;
+      z-index: 10;
+    }
+
+    .black-key:hover {
+      background: linear-gradient(180deg, #475569 0%, #1e293b 30%, #0f172a 100%);
+    }
+
+    .black-key.active {
+      transform: translateY(3px);
+      border-bottom-width: 2px;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 65%, #0369a1 100%);
+      box-shadow:
+        0 2px 6px rgba(2, 132, 199, 0.55),
+        inset 0 1px 2px rgba(255, 255, 255, 0.4);
+    }
+
+    .manual-bottom .black-key.active {
+      background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 65%, #5b21b6 100%);
+      box-shadow:
+        0 2px 6px rgba(124, 58, 237, 0.55),
+        inset 0 1px 2px rgba(255, 255, 255, 0.4);
+    }
+
+    /* Custom range slider styling */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #f8fafc;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: transform 120ms ease, background-color 120ms ease;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #7dd3fc;
+    }
+
+    input[type="range"].studio-slider.violet-thumb::-webkit-slider-thumb {
+      background: #a78bfa;
+    }
+
+    input[type="range"].studio-slider.violet-thumb::-webkit-slider-thumb:hover {
+      background: #c4b5fd;
+    }
+
+    @keyframes pulseRecord {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+      }
+    }
+
+    .recording-pulse {
+      animation: pulseRecord 1.35s infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-7">
+    <!-- Top Header & Status Banner -->
+    <header class="console-shell rounded-2xl p-4 sm:p-6 mb-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-300 text-xs font-semibold tracking-wide uppercase mb-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            Double-Manual Synthesizer · 26 Keys × 2 Manuals
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            DuoManual Keys Studio
+          </h1>
+          <p class="text-slate-400 text-sm mt-1">
+            Play polyphonic chords across two independent 26-key manuals (sharps &amp; flats included) with separate instrument voices per manual, volume controls, and full record/playback.
+          </p>
+        </div>
+
+        <!-- Live Transport & Audio Status Readout -->
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center gap-2 pr-2 border-r border-slate-800">
+            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span id="status-label" class="text-xs font-semibold uppercase tracking-wider text-slate-200">Ready</span>
+          </div>
+          <div class="text-xs text-slate-400">
+            Recorded Events: <span id="recorded-count" class="mono-num font-semibold text-white">0</span>
+          </div>
+          <div class="text-xs text-slate-400">
+            Duration: <span id="recorded-duration" class="mono-num font-semibold text-white">0.0s</span>
+          </div>
+          <button
+            id="audio-unlock-btn"
+            type="button"
+            class="ml-auto px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/30 transition cursor-pointer"
+          >
+            Enable Audio
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Notification Banner (replaces alert/confirm) -->
+      <div id="message-banner" class="hidden mt-4 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium border flex items-center justify-between gap-3">
+        <span id="message-banner-text"></span>
+        <button id="message-banner-close" type="button" class="text-xs opacity-75 hover:opacity-100 font-semibold cursor-pointer">Dismiss</button>
+      </div>
+    </header>
+
+    <!-- Transport Controls & Volume Mixer -->
+    <section class="console-shell rounded-2xl p-4 sm:p-5 mb-5">
+      <!-- Transport (Record, Playback, Clear) + Master & Per-Manual Volumes -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- Record / Playback / Clear Controls -->
+        <div class="lg:col-span-5 flex flex-wrap items-center gap-2.5">
+          <button
+            id="record-btn"
+            type="button"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-950/50 transition cursor-pointer"
+          >
+            <span id="record-indicator" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+            <span id="record-btn-label">Record</span>
+          </button>
+
+          <button
+            id="playback-btn"
+            type="button"
+            disabled
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white shadow-md shadow-emerald-950/50 transition cursor-pointer"
+          >
+            <span id="playback-icon" aria-hidden="true">▶</span>
+            <span id="playback-btn-label">Playback</span>
+          </button>
+
+          <button
+            id="clear-btn"
+            type="button"
+            disabled
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm bg-slate-800 hover:bg-slate-700 disabled:bg-slate-900 disabled:text-slate-600 disabled:cursor-not-allowed text-slate-200 border border-slate-700 transition cursor-pointer"
+          >
+            <span aria-hidden="true">✕</span>
+            <span>Clear</span>
+          </button>
+        </div>
+
+        <!-- Volume Sliders: Master, Upper Manual (26 keys), Lower Manual (26 keys) -->
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <label for="master-volume" class="font-semibold text-slate-200">Master Vol</label>
+              <span id="master-volume-val" class="mono-num text-sky-300 font-semibold">80%</span>
+            </div>
+            <input id="master-volume" type="range" min="0" max="100" value="80" class="w-full studio-slider" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <label for="top-volume" class="font-semibold text-sky-200">Top Manual Vol</label>
+              <span id="top-volume-val" class="mono-num text-sky-300 font-semibold">85%</span>
+            </div>
+            <input id="top-volume" type="range" min="0" max="100" value="85" class="w-full studio-slider" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <label for="bottom-volume" class="font-semibold text-violet-200">Bottom Manual Vol</label>
+              <span id="bottom-volume-val" class="mono-num text-violet-300 font-semibold">85%</span>
+            </div>
+            <input id="bottom-volume" type="range" min="0" max="100" value="85" class="w-full studio-slider violet-thumb" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Double Manual Keyboard Container -->
+    <main class="space-y-4">
+      <!-- TOP KEYBOARD MANUAL (26 Sequential Keys Including Black Sharps/Flats) -->
+      <section aria-label="Top Keyboard Manual (26 Keys)" class="console-shell rounded-2xl p-3 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold uppercase tracking-wider">
+              Top Manual · 26 Keys
+            </span>
+            <span class="text-xs sm:text-sm font-medium text-slate-300">
+              C4 – C#6 (15 White + 11 Black Keys)
+            </span>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-slate-400">
+            <span>PC Keys: <strong class="text-slate-200 font-semibold">1–9, 0, Q–P</strong></span>
+            <span id="top-active-notes" class="mono-num text-sky-300 font-semibold hidden sm:inline"></span>
+          </div>
+        </div>
+
+        <!-- Top Manual Independent Instrument Selector -->
+        <div class="mb-3.5 bg-slate-950/65 border border-slate-800/90 rounded-xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+              Top Manual Voice
+            </span>
+            <span id="top-instrument-desc" class="text-xs text-sky-200/85 font-medium">
+              Grand Piano · Crisp hammer transient with warm harmonic decay
+            </span>
+          </div>
+          <div id="top-instrument-grid" data-manual="top" class="instrument-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            <button type="button" data-instrument="piano" class="top-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-sky-500 text-slate-950 border-sky-300 shadow-md shadow-sky-500/20">
+              <span aria-hidden="true">🎹</span>
+              <span>Piano</span>
+            </button>
+            <button type="button" data-instrument="organ" class="top-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-slate-900/85 hover:bg-slate-800 text-slate-200 border-slate-700/80">
+              <span aria-hidden="true">⛪</span>
+              <span>Church Organ</span>
+            </button>
+            <button type="button" data-instrument="saxophone" class="top-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-slate-900/85 hover:bg-slate-800 text-slate-200 border-slate-700/80">
+              <span aria-hidden="true">🎷</span>
+              <span>Saxophone</span>
+            </button>
+            <button type="button" data-instrument="trumpet" class="top-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-slate-900/85 hover:bg-slate-800 text-slate-200 border-slate-700/80">
+              <span aria-hidden="true">🎺</span>
+              <span>Trumpet</span>
+            </button>
+            <button type="button" data-instrument="violin" class="top-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-slate-900/85 hover:bg-slate-800 text-slate-200 border-slate-700/80">
+              <span aria-hidden="true">🎻</span>
+              <span>Violin</span>
+            </button>
+            <button type="button" data-instrument="harp" class="top-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-slate-900/85 hover:bg-slate-800 text-slate-200 border-slate-700/80">
+              <span aria-hidden="true">🎶</span>
+              <span>Harp</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="manual-housing rounded-xl p-2 sm:p-3">
+          <div id="top-manual-keys" class="keys-strip" role="group" aria-label="Top 26-key piano manual"></div>
+        </div>
+      </section>
+
+      <!-- BOTTOM KEYBOARD MANUAL (26 Sequential Keys Including Black Sharps/Flats) -->
+      <section aria-label="Bottom Keyboard Manual (26 Keys)" class="console-shell manual-bottom rounded-2xl p-3 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded-lg bg-violet-500/15 border border-violet-400/30 text-violet-300 text-xs font-bold uppercase tracking-wider">
+              Bottom Manual · 26 Keys
+            </span>
+            <span class="text-xs sm:text-sm font-medium text-slate-300">
+              C3 – C#5 (15 White + 11 Black Keys)
+            </span>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-slate-400">
+            <span>PC Keys: <strong class="text-slate-200 font-semibold">A–L, Z–M</strong></span>
+            <span id="bottom-active-notes" class="mono-num text-violet-300 font-semibold hidden sm:inline"></span>
+          </div>
+        </div>
+
+        <!-- Bottom Manual Independent Instrument Selector -->
+        <div class="mb-3.5 bg-slate-950/65 border border-slate-800/90 rounded-xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-violet-300">
+              Bottom Manual Voice
+            </span>
+            <span id="bottom-instrument-desc" class="text-xs text-violet-200/85 font-medium">
+              Church Organ · Additive pipe drawbar harmonics with cathedral sustain
+            </span>
+          </div>
+          <div id="bottom-instrument-grid" data-manual="bottom" class="instrument-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            <button type="button" data-instrument="piano" class="bottom-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-slate-900/85 hover:bg-slate-800 text-slate-200 border-slate-700/80">
+              <span aria-hidden="true">🎹</span>
+              <span>Piano</span>
+            </button>
+            <button type="button" data-instrument="organ" class="bottom-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-violet-500 text-slate-950 border-violet-300 shadow-md shadow-violet-500/20">
+              <span aria-hidden="true">⛪</span>
+              <span>Church Organ</span>
+            </button>
+            <button type="button" data-instrument="saxophone" class="bottom-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-slate-900/85 hover:bg-slate-800 text-slate-200 border-slate-700/80">
+              <span aria-hidden="true">🎷</span>
+              <span>Saxophone</span>
+            </button>
+            <button type="button" data-instrument="trumpet" class="bottom-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-slate-900/85 hover:bg-slate-800 text-slate-200 border-slate-700/80">
+              <span aria-hidden="true">🎺</span>
+              <span>Trumpet</span>
+            </button>
+            <button type="button" data-instrument="violin" class="bottom-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-slate-900/85 hover:bg-slate-800 text-slate-200 border-slate-700/80">
+              <span aria-hidden="true">🎻</span>
+              <span>Violin</span>
+            </button>
+            <button type="button" data-instrument="harp" class="bottom-inst-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm border transition cursor-pointer bg-slate-900/85 hover:bg-slate-800 text-slate-200 border-slate-700/80">
+              <span aria-hidden="true">🎶</span>
+              <span>Harp</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="manual-housing rounded-xl p-2 sm:p-3">
+          <div id="bottom-manual-keys" class="keys-strip" role="group" aria-label="Bottom 26-key piano manual"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Helpful Footer Legend -->
+    <footer class="mt-5 console-shell rounded-2xl px-4 py-3.5 text-xs text-slate-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+      <div>
+        <strong class="text-slate-200">Tip:</strong> Click, tap, or drag across keys with mouse or touch for polyphonic playing. Each manual contains 26 sequential keys (white &amp; black combined) so you can layer harmonies between Top (C4–D6) and Bottom (C3–D5) manuals.
+      </div>
+      <div class="mono-num text-slate-500 shrink-0">
+        Web Audio Polyphony Active
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. KEYBOARD SPECIFICATION: 26 SEQUENTIAL KEYS PER MANUAL (WHITE + BLACK)
+      // =========================================================================
+      // Starting on C and stepping chromatically for 26 keys gives semitone offsets 0..25:
+      // 0:C, 1:C#, 2:D, 3:D#, 4:E, 5:F, 6:F#, 7:G, 8:G#, 9:A, 10:A#, 11:B,
+      // 12:C, 13:C#, 14:D, 15:D#, 16:E, 17:F, 18:F#, 19:G, 20:G#, 21:A, 22:A#, 23:B,
+      // 24:C, 25:C# -> Wait: let's check white vs black count!
+      // In 24 semitones (2 full octaves C..B): 14 white keys + 10 black keys = 24 keys.
+      // Adding 2 more semitones (24: C, 25: C#): 15 white keys + 11 black keys = 26 keys,
+      // or starting on C and extending to D (26 semitones: 0..26 is 27 keys; 0..25 is 26 keys C4..C#6).
+      // Let's build exact 26 sequential keys starting at baseMidi (C4=60 for Top, C3=48 for Bottom)
+      // for indices 0..25 (26 keys total per manual, including black sharp/flat notes).
+
+      const NOTE_NAMES_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const NOTE_NAMES_FLAT  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+      // Computer keyboard shortcut mappings (Top manual = upper/number rows; Bottom manual = middle/lower rows)
+      const TOP_PC_KEYS = [
+        '1', '2', '3', '4', '5', '6', '7', '8', '9', '0',
+        'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p',
+        '[', ']', '\\', '-', '=', '`'
+      ];
+
+      const BOTTOM_PC_KEYS = [
+        'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';',
+        '\'', 'z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.',
+        '/', 'Shift', 'Enter', 'Tab', 'Alt', 'Control'
+      ];
+
+      const INSTRUMENT_INFO = {
+        piano: {
+          label: 'Piano',
+          description: 'Grand Piano · Crisp hammer transient with warm harmonic decay'
+        },
+        organ: {
+          label: 'Church Organ',
+          description: 'Church Organ · Additive pipe drawbar harmonics with cathedral sustain'
+        },
+        saxophone: {
+          label: 'Saxophone',
+          description: 'Saxophone · Warm brassy reed formant filter with expressive vibrato'
+        },
+        trumpet: {
+          label: 'Trumpet',
+          description: 'Trumpet · Bright brass harmonic bite with dynamic filter sweep'
+        },
+        violin: {
+          label: 'Violin',
+          description: 'Violin · Bowed sawtooth warmth with gentle bow swell and vibrato'
+        },
+        harp: {
+          label: 'Harp',
+          description: 'Harp · Plucked string resonance with shimmering upper partials'
+        }
+      };
+
+      function buildManualKeys(manualId, baseMidi, pcKeyMap) {
+        const keys = [];
+        for (let i = 0; i < 26; i++) {
+          const midi = baseMidi + i;
+          const noteIndex = ((midi % 12) + 12) % 12;
+          const octave = Math.floor(midi / 12) - 1;
+          const sharpName = NOTE_NAMES_SHARP[noteIndex];
+          const flatName = NOTE_NAMES_FLAT[noteIndex];
+          const isBlack = sharpName.includes('#');
+          const freq = 440 * Math.pow(2, (midi - 69) / 12);
+          const pcShortcut = pcKeyMap[i] || '';
+
+          keys.push({
+            id: `${manualId}-k${i}`,
+            manual: manualId,
+            index: i,
+            midi,
+            freq,
+            noteName: `${sharpName}${octave}`,
+            shortLabel: isBlack ? `${sharpName}/${flatName}` : `${sharpName}${octave}`,
+            displayLabel: `${sharpName}${octave}`,
+            isBlack,
+            pcShortcut
+          });
+        }
+        return keys;
+      }
+
+      const topKeys = buildManualKeys('top', 60, TOP_PC_KEYS);       // C4 .. C#6 (26 keys)
+      const bottomKeys = buildManualKeys('bottom', 48, BOTTOM_PC_KEYS); // C3 .. C#5 (26 keys)
+      const allKeysById = new Map();
+      [...topKeys, ...bottomKeys].forEach((k) => allKeysById.set(k.id, k));
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        instruments: {
+          top: 'piano',
+          bottom: 'organ'
+        },
+        masterVolume: 0.8,
+        topVolume: 0.85,
+        bottomVolume: 0.85,
+        activeVoices: new Map(),      // keyId -> { stop: function, manual: 'top'|'bottom' }
+        pressedPointers: new Map(),   // pointerId -> keyId
+        pressedPcKeys: new Set(),     // normalized pc key string -> keyId
+        isRecording: false,
+        recordStartTime: 0,
+        recordedEvents: [],           // { type: 'on'|'off', keyId, manual, instrument, time }
+        totalRecordedDuration: 0,
+        isPlaying: false,
+        playbackTimers: [],
+        playbackActiveKeys: new Set()
+      };
+
+      // =========================================================================
+      // 3. DOM REFERENCES & MESSAGE BANNER HELPER
+      // =========================================================================
+      const dom = {
+        topManualEl: document.getElementById('top-manual-keys'),
+        bottomManualEl: document.getElementById('bottom-manual-keys'),
+        topActiveNotesEl: document.getElementById('top-active-notes'),
+        bottomActiveNotesEl: document.getElementById('bottom-active-notes'),
+        topInstrumentGrid: document.getElementById('top-instrument-grid'),
+        bottomInstrumentGrid: document.getElementById('bottom-instrument-grid'),
+        topInstrumentDesc: document.getElementById('top-instrument-desc'),
+        bottomInstrumentDesc: document.getElementById('bottom-instrument-desc'),
+        recordBtn: document.getElementById('record-btn'),
+        recordIndicator: document.getElementById('record-indicator'),
+        recordBtnLabel: document.getElementById('record-btn-label'),
+        playbackBtn: document.getElementById('playback-btn'),
+        playbackIcon: document.getElementById('playback-icon'),
+        playbackBtnLabel: document.getElementById('playback-btn-label'),
+        clearBtn: document.getElementById('clear-btn'),
+        masterVolSlider: document.getElementById('master-volume'),
+        topVolSlider: document.getElementById('top-volume'),
+        bottomVolSlider: document.getElementById('bottom-volume'),
+        masterVolVal: document.getElementById('master-volume-val'),
+        topVolVal: document.getElementById('top-volume-val'),
+        bottomVolVal: document.getElementById('bottom-volume-val'),
+        statusDot: document.getElementById('status-dot'),
+        statusLabel: document.getElementById('status-label'),
+        recordedCount: document.getElementById('recorded-count'),
+        recordedDuration: document.getElementById('recorded-duration'),
+        audioUnlockBtn: document.getElementById('audio-unlock-btn'),
+        banner: document.getElementById('message-banner'),
+        bannerText: document.getElementById('message-banner-text'),
+        bannerClose: document.getElementById('message-banner-close')
+      };
+
+      function showMessage(text, tone = 'info') {
+        dom.banner.classList.remove(
+          'hidden',
+          'bg-sky-500/15', 'border-sky-400/30', 'text-sky-200',
+          'bg-rose-500/15', 'border-rose-400/30', 'text-rose-200',
+          'bg-emerald-500/15', 'border-emerald-400/30', 'text-emerald-200'
+        );
+
+        if (tone === 'error' || tone === 'record') {
+          dom.banner.classList.add('bg-rose-500/15', 'border-rose-400/30', 'text-rose-200');
+        } else if (tone === 'success') {
+          dom.banner.classList.add('bg-emerald-500/15', 'border-emerald-400/30', 'text-emerald-200');
+        } else {
+          dom.banner.classList.add('bg-sky-500/15', 'border-sky-400/30', 'text-sky-200');
+        }
+
+        dom.bannerText.textContent = text;
+        dom.banner.classList.remove('hidden');
+      }
+
+      dom.bannerClose.addEventListener('click', () => {
+        dom.banner.classList.add('hidden');
+      });
+
+      // =========================================================================
+      // 4. WEB AUDIO API SYNTHESIZER ENGINE (6 INSTRUMENTS + MASTER & MANUAL GAINS)
+      // =========================================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let topManualGain = null;
+      let bottomManualGain = null;
+      let compressorNode = null;
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) {
+            showMessage('Web Audio API is not supported in this browser.', 'error');
+            return null;
+          }
+          audioCtx = new AudioContextClass();
+
+          compressorNode = audioCtx.createDynamicsCompressor();
+          compressorNode.threshold.setValueAtTime(-16, audioCtx.currentTime);
+          compressorNode.knee.setValueAtTime(20, audioCtx.currentTime);
+          compressorNode.ratio.setValueAtTime(6, audioCtx.currentTime);
+          compressorNode.attack.setValueAtTime(0.005, audioCtx.currentTime);
+          compressorNode.release.setValueAtTime(0.18, audioCtx.currentTime);
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(state.masterVolume, audioCtx.currentTime);
+
+          topManualGain = audioCtx.createGain();
+          topManualGain.gain.setValueAtTime(state.topVolume, audioCtx.currentTime);
+
+          bottomManualGain = audioCtx.createGain();
+          bottomManualGain.gain.setValueAtTime(state.bottomVolume, audioCtx.currentTime);
+
+          topManualGain.connect(compressorNode);
+          bottomManualGain.connect(compressorNode);
+          compressorNode.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+
+        updateAudioStatusBadge();
+        return audioCtx;
+      }
+
+      function updateAudioStatusBadge() {
+        if (!audioCtx || audioCtx.state !== 'running') {
+          dom.audioUnlockBtn.textContent = 'Enable Audio';
+          dom.audioUnlockBtn.classList.remove('bg-emerald-500/15', 'text-emerald-300', 'border-emerald-400/30');
+          dom.audioUnlockBtn.classList.add('bg-sky-500/15', 'text-sky-300', 'border-sky-400/30');
+        } else {
+          dom.audioUnlockBtn.textContent = 'Audio Active';
+          dom.audioUnlockBtn.classList.remove('bg-sky-500/15', 'text-sky-300', 'border-sky-400/30');
+          dom.audioUnlockBtn.classList.add('bg-emerald-500/15', 'text-emerald-300', 'border-emerald-400/30');
+        }
+      }
+
+      dom.audioUnlockBtn.addEventListener('click', () => {
+        const ctx = ensureAudioContext();
+        if (ctx) {
+          ctx.resume().then(() => {
+            updateAudioStatusBadge();
+            showMessage('Audio engine unlocked and ready.', 'success');
+          });
+        }
+      });
+
+      function setGainsSmoothly() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        masterGain.gain.setTargetAtTime(state.masterVolume, now, 0.015);
+        topManualGain.gain.setTargetAtTime(state.topVolume, now, 0.015);
+        bottomManualGain.gain.setTargetAtTime(state.bottomVolume, now, 0.015);
+      }
+
+      /**
+       * Creates a synthesized voice for one of the 6 supported instruments:
+       * 'piano', 'organ', 'saxophone', 'trumpet', 'violin', 'harp'
+       * Returns a controller object with stop() for clean note release.
+       */
+      function createInstrumentVoice(keyObj, instrumentName) {
+        const ctx = ensureAudioContext();
+        if (!ctx) return null;
+
+        const now = ctx.currentTime;
+        const freq = keyObj.freq;
+        const manualBus = keyObj.manual === 'top' ? topManualGain : bottomManualGain;
+
+        const voiceGain = ctx.createGain();
+        voiceGain.gain.setValueAtTime(0.0001, now);
+        voiceGain.connect(manualBus);
+
+        const nodesToStop = [];
+        const lfosToStop = [];
+        let releaseTailSeconds = 0.25;
+
+        try {
+          if (instrumentName === 'piano') {
+            // Grand Piano: fundamental + octave + fifth overtone through a bright-to-warm lowpass filter
+            releaseTailSeconds = 0.85;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(Math.min(7500, freq * 8), now);
+            filter.frequency.exponentialRampToValueAtTime(Math.max(450, freq * 2.1), now + 0.65);
+            filter.Q.setValueAtTime(0.8, now);
+
+            const osc1 = ctx.createOscillator();
+            osc1.type = 'triangle';
+            osc1.frequency.setValueAtTime(freq, now);
+
+            const osc2 = ctx.createOscillator();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(freq * 2, now);
+            const osc2Gain = ctx.createGain();
+            osc2Gain.gain.setValueAtTime(0.26, now);
+            osc2Gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+
+            const osc3 = ctx.createOscillator();
+            osc3.type = 'sine';
+            osc3.frequency.setValueAtTime(freq * 3, now);
+            const osc3Gain = ctx.createGain();
+            osc3Gain.gain.setValueAtTime(0.08, now);
+            osc3Gain.gain.exponentialRampToValueAtTime(0.002, now + 0.22);
+
+            osc1.connect(filter);
+            osc2.connect(osc2Gain);
+            osc2Gain.connect(filter);
+            osc3.connect(osc3Gain);
+            osc3Gain.connect(filter);
+            filter.connect(voiceGain);
+
+            voiceGain.gain.setValueAtTime(0.0001, now);
+            voiceGain.gain.linearRampToValueAtTime(0.45, now + 0.012);
+            voiceGain.gain.exponentialRampToValueAtTime(0.18, now + 0.45);
+
+            osc1.start(now);
+            osc2.start(now);
+            osc3.start(now);
+            nodesToStop.push(osc1, osc2, osc3);
+          } else if (instrumentName === 'organ') {
+            // Church Organ: pipe drawbar ratios (8', 4', 2-2/3', 2') with gentle wind chest warmth
+            releaseTailSeconds = 0.35;
+            const partials = [
+              { mult: 0.5, amp: 0.16, type: 'sine' },
+              { mult: 1.0, amp: 0.34, type: 'sine' },
+              { mult: 2.0, amp: 0.22, type: 'sine' },
+              { mult: 3.0, amp: 0.11, type: 'triangle' },
+              { mult: 4.0, amp: 0.14, type: 'sine' }
+            ];
+
+            const organFilter = ctx.createBiquadFilter();
+            organFilter.type = 'lowpass';
+            organFilter.frequency.setValueAtTime(3400, now);
+            organFilter.connect(voiceGain);
+
+            partials.forEach((p) => {
+              const osc = ctx.createOscillator();
+              osc.type = p.type;
+              osc.frequency.setValueAtTime(freq * p.mult, now);
+              const g = ctx.createGain();
+              g.gain.setValueAtTime(p.amp, now);
+              osc.connect(g);
+              g.connect(organFilter);
+              osc.start(now);
+              nodesToStop.push(osc);
+            });
+
+            voiceGain.gain.setValueAtTime(0.0001, now);
+            voiceGain.gain.linearRampToValueAtTime(0.38, now + 0.045);
+          } else if (instrumentName === 'saxophone') {
+            // Saxophone: rich sawtooth/square blend into a resonant bandpass/lowpass reed formant + subtle vibrato
+            releaseTailSeconds = 0.25;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(freq * 1.6, now);
+            filter.frequency.linearRampToValueAtTime(freq * 4.2, now + 0.12);
+            filter.frequency.exponentialRampToValueAtTime(freq * 2.6, now + 0.55);
+            filter.Q.setValueAtTime(2.6, now);
+
+            const osc = ctx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+
+            const subSquare = ctx.createOscillator();
+            subSquare.type = 'square';
+            subSquare.frequency.setValueAtTime(freq, now);
+            const subGain = ctx.createGain();
+            subGain.gain.setValueAtTime(0.18, now);
+
+            // Subtle vibrato after 0.25s
+            const vibrato = ctx.createOscillator();
+            vibrato.type = 'sine';
+            vibrato.frequency.setValueAtTime(5.2, now);
+            const vibratoDepth = ctx.createGain();
+            vibratoDepth.gain.setValueAtTime(0.001, now);
+            vibratoDepth.gain.linearRampToValueAtTime(freq * 0.012, now + 0.45);
+            vibrato.connect(vibratoDepth);
+            vibratoDepth.connect(osc.frequency);
+            vibratoDepth.connect(subSquare.frequency);
+
+            osc.connect(filter);
+            subSquare.connect(subGain);
+            subGain.connect(filter);
+            filter.connect(voiceGain);
+
+            voiceGain.gain.setValueAtTime(0.0001, now);
+            voiceGain.gain.linearRampToValueAtTime(0.36, now + 0.06);
+
+            osc.start(now);
+            subSquare.start(now);
+            vibrato.start(now);
+            nodesToStop.push(osc, subSquare);
+            lfosToStop.push(vibrato);
+          } else if (instrumentName === 'trumpet') {
+            // Trumpet: bright brass transient sweep + crisp harmonic edge
+            releaseTailSeconds = 0.22;
+            const brassFilter = ctx.createBiquadFilter();
+            brassFilter.type = 'lowpass';
+            brassFilter.frequency.setValueAtTime(freq * 1.4, now);
+            brassFilter.frequency.exponentialRampToValueAtTime(freq * 5.2, now + 0.09);
+            brassFilter.frequency.exponentialRampToValueAtTime(freq * 3.1, now + 0.35);
+            brassFilter.Q.setValueAtTime(2.2, now);
+
+            const osc1 = ctx.createOscillator();
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(freq, now);
+
+            const osc2 = ctx.createOscillator();
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(freq * 1.002, now);
+
+            osc1.connect(brassFilter);
+            osc2.connect(brassFilter);
+            brassFilter.connect(voiceGain);
+
+            voiceGain.gain.setValueAtTime(0.0001, now);
+            voiceGain.gain.linearRampToValueAtTime(0.38, now + 0.035);
+
+            osc1.start(now);
+            osc2.start(now);
+            nodesToStop.push(osc1, osc2);
+          } else if (instrumentName === 'violin') {
+            // Violin: bowed sawtooth with gradual bow attack, warm body resonance, and expressive vibrato
+            releaseTailSeconds = 0.38;
+            const bodyFilter = ctx.createBiquadFilter();
+            bodyFilter.type = 'bandpass';
+            bodyFilter.frequency.setValueAtTime(Math.min(2800, Math.max(420, freq * 2.4)), now);
+            bodyFilter.Q.setValueAtTime(1.1, now);
+
+            const lowShelf = ctx.createBiquadFilter();
+            lowShelf.type = 'lowshelf';
+            lowShelf.frequency.setValueAtTime(320, now);
+            lowShelf.gain.setValueAtTime(4, now);
+
+            const osc = ctx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+
+            const vibrato = ctx.createOscillator();
+            vibrato.type = 'sine';
+            vibrato.frequency.setValueAtTime(5.8, now);
+            const vibGain = ctx.createGain();
+            vibGain.gain.setValueAtTime(0.0001, now);
+            vibGain.gain.linearRampToValueAtTime(freq * 0.015, now + 0.5);
+            vibrato.connect(vibGain);
+            vibGain.connect(osc.frequency);
+
+            osc.connect(lowShelf);
+            lowShelf.connect(bodyFilter);
+            bodyFilter.connect(voiceGain);
+
+            voiceGain.gain.setValueAtTime(0.0001, now);
+            voiceGain.gain.linearRampToValueAtTime(0.42, now + 0.14);
+
+            osc.start(now);
+            vibrato.start(now);
+            nodesToStop.push(osc);
+            lfosToStop.push(vibrato);
+          } else if (instrumentName === 'harp') {
+            // Harp: plucked string warmth with bell-like upper harmonic and natural decay
+            releaseTailSeconds = 1.25;
+            const pluckFilter = ctx.createBiquadFilter();
+            pluckFilter.type = 'lowpass';
+            pluckFilter.frequency.setValueAtTime(Math.min(8200, freq * 9), now);
+            pluckFilter.frequency.exponentialRampToValueAtTime(Math.max(380, freq * 1.9), now + 1.0);
+            pluckFilter.Q.setValueAtTime(0.9, now);
+
+            const fundamental = ctx.createOscillator();
+            fundamental.type = 'triangle';
+            fundamental.frequency.setValueAtTime(freq, now);
+
+            const shimmer = ctx.createOscillator();
+            shimmer.type = 'sine';
+            shimmer.frequency.setValueAtTime(freq * 2, now);
+            const shimmerGain = ctx.createGain();
+            shimmerGain.gain.setValueAtTime(0.32, now);
+            shimmerGain.gain.exponentialRampToValueAtTime(0.005, now + 0.75);
+
+            fundamental.connect(pluckFilter);
+            shimmer.connect(shimmerGain);
+            shimmerGain.connect(pluckFilter);
+            pluckFilter.connect(voiceGain);
+
+            voiceGain.gain.setValueAtTime(0.0001, now);
+            voiceGain.gain.linearRampToValueAtTime(0.44, now + 0.008);
+            voiceGain.gain.exponentialRampToValueAtTime(0.04, now + 1.15);
+
+            fundamental.start(now);
+            shimmer.start(now);
+            nodesToStop.push(fundamental, shimmer);
+          }
+        } catch (err) {
+          console.error('Error creating instrument voice:', err);
+          return null;
+        }
+
+        let stopped = false;
+        return {
+          manual: keyObj.manual,
+          stop() {
+            if (stopped) return;
+            stopped = true;
+            try {
+              const t = ctx.currentTime;
+              voiceGain.gain.cancelScheduledValues(t);
+              voiceGain.gain.setValueAtTime(Math.max(0.0001, voiceGain.gain.value), t);
+              voiceGain.gain.exponentialRampToValueAtTime(0.0001, t + releaseTailSeconds);
+
+              const stopAt = t + releaseTailSeconds + 0.04;
+              nodesToStop.forEach((node) => {
+                try {
+                  node.stop(stopAt);
+                } catch (_) {}
+              });
+              lfosToStop.forEach((lfo) => {
+                try {
+                  lfo.stop(stopAt);
+                } catch (_) {}
+              });
+
+              setTimeout(() => {
+                try {
+                  voiceGain.disconnect();
+                } catch (_) {}
+              }, (releaseTailSeconds + 0.1) * 1000);
+            } catch (_) {}
+          }
+        };
+      }
+
+      // =========================================================================
+      // 5. RENDERING THE TWO 26-KEY PIANO MANUALS
+      // =========================================================================
+      const keyElementsById = new Map();
+
+      function renderManual(containerEl, keys) {
+        containerEl.innerHTML = '';
+        const whiteKeys = keys.filter((k) => !k.isBlack);
+        const whiteCount = whiteKeys.length;
+        const whiteWidthPct = 100 / whiteCount;
+
+        // First create all white keys across the full width
+        whiteKeys.forEach((keyObj) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = `el-${keyObj.id}`;
+          btn.className = 'white-key';
+          btn.setAttribute('aria-label', `${keyObj.noteName} (${keyObj.manual} manual)`);
+
+          const shortcutSpan = document.createElement('span');
+          shortcutSpan.className = 'mono-num text-[10px] font-semibold text-slate-400 leading-none mb-1 pointer-events-none';
+          shortcutSpan.textContent = formatShortcutLabel(keyObj.pcShortcut);
+
+          const noteSpan = document.createElement('span');
+          noteSpan.className = 'text-[10px] sm:text-[11px] font-bold text-slate-700 leading-none pointer-events-none';
+          noteSpan.textContent = keyObj.displayLabel;
+
+          btn.appendChild(shortcutSpan);
+          btn.appendChild(noteSpan);
+          attachPointerListeners(btn, keyObj);
+          containerEl.appendChild(btn);
+          keyElementsById.set(keyObj.id, btn);
+        });
+
+        // Position each black key accurately at the boundary between its preceding white key and the next
+        let whiteSeenSoFar = 0;
+        keys.forEach((keyObj) => {
+          if (!keyObj.isBlack) {
+            whiteSeenSoFar += 1;
+            return;
+          }
+
+          const blackWidthPct = whiteWidthPct * 0.62;
+          const boundaryCenterPct = whiteSeenSoFar * whiteWidthPct;
+          const leftPct = boundaryCenterPct - blackWidthPct / 2;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = `el-${keyObj.id}`;
+          btn.className = 'black-key';
+          btn.style.width = `${blackWidthPct}%`;
+          btn.style.left = `${leftPct}%`;
+          btn.setAttribute('aria-label', `${keyObj.noteName} (${keyObj.manual} manual)`);
+
+          const shortcutSpan = document.createElement('span');
+          shortcutSpan.className = 'mono-num text-[9px] font-semibold text-slate-300/90 leading-none mb-1 pointer-events-none hidden sm:block';
+          shortcutSpan.textContent = formatShortcutLabel(keyObj.pcShortcut);
+
+          const noteSpan = document.createElement('span');
+          noteSpan.className = 'text-[9px] sm:text-[10px] font-bold text-white leading-none pointer-events-none';
+          noteSpan.textContent = keyObj.displayLabel;
+
+          btn.appendChild(shortcutSpan);
+          btn.appendChild(noteSpan);
+          attachPointerListeners(btn, keyObj);
+          containerEl.appendChild(btn);
+          keyElementsById.set(keyObj.id, btn);
+        });
+      }
+
+      function formatShortcutLabel(raw) {
+        if (!raw) return '';
+        if (raw === 'Shift') return '⇧';
+        if (raw === 'Control') return 'Ctrl';
+        if (raw === 'Enter') return '↵';
+        return raw.length === 1 ? raw.toUpperCase() : raw;
+      }
+
+      // =========================================================================
+      // 6. NOTE TRIGGERING, POLYPHONY, ACTIVE VISUALS & RECORDING HOOKS
+      // =========================================================================
+      function noteOn(keyObj, source = 'user', overrideInstrument = null) {
+        if (!keyObj) return;
+
+        // If already sounding, release previous voice cleanly before re-triggering
+        if (state.activeVoices.has(keyObj.id)) {
+          const prev = state.activeVoices.get(keyObj.id);
+          prev.stop();
+          state.activeVoices.delete(keyObj.id);
+        }
+
+        const chosenInstrument =
+          overrideInstrument && INSTRUMENT_INFO[overrideInstrument]
+            ? overrideInstrument
+            : state.instruments[keyObj.manual];
+
+        const voice = createInstrumentVoice(keyObj, chosenInstrument);
+        if (voice) {
+          state.activeVoices.set(keyObj.id, voice);
+        }
+
+        const el = keyElementsById.get(keyObj.id);
+        if (el) {
+          el.classList.add('active');
+        }
+
+        updateActiveNotesReadout();
+
+        // Record event if recording and triggered by user interaction
+        if (state.isRecording && source === 'user') {
+          const elapsed = Math.max(0, (performance.now() - state.recordStartTime) / 1000);
+          state.recordedEvents.push({
+            type: 'on',
+            keyId: keyObj.id,
+            manual: keyObj.manual,
+            instrument: chosenInstrument,
+            time: elapsed
+          });
+          updateRecordingStatsUI();
+        }
+      }
+
+      function noteOff(keyObj, source = 'user', recordedInstrument = null) {
+        if (!keyObj) return;
+
+        const voice = state.activeVoices.get(keyObj.id);
+        if (voice) {
+          voice.stop();
+          state.activeVoices.delete(keyObj.id);
+        }
+
+        const el = keyElementsById.get(keyObj.id);
+        if (el) {
+          el.classList.remove('active');
+        }
+
+        updateActiveNotesReadout();
+
+        if (state.isRecording && source === 'user') {
+          const elapsed = Math.max(0, (performance.now() - state.recordStartTime) / 1000);
+          state.recordedEvents.push({
+            type: 'off',
+            keyId: keyObj.id,
+            manual: keyObj.manual,
+            instrument: recordedInstrument || state.instruments[keyObj.manual],
+            time: elapsed
+          });
+          updateRecordingStatsUI();
+        }
+      }
+
+      function stopAllActiveNotes() {
+        state.activeVoices.forEach((voice) => {
+          try {
+            voice.stop();
+          } catch (_) {}
+        });
+        state.activeVoices.clear();
+        keyElementsById.forEach((el) => el.classList.remove('active'));
+        updateActiveNotesReadout();
+      }
+
+      function updateActiveNotesReadout() {
+        const topActive = [];
+        const bottomActive = [];
+        state.activeVoices.forEach((_, keyId) => {
+          const k = allKeysById.get(keyId);
+          if (!k) return;
+          if (k.manual === 'top') topActive.push(k.noteName);
+          else bottomActive.push(k.noteName);
+        });
+
+        dom.topActiveNotesEl.textContent = topActive.length ? `Playing: ${topActive.join(', ')}` : '';
+        dom.bottomActiveNotesEl.textContent = bottomActive.length ? `Playing: ${bottomActive.join(', ')}` : '';
+      }
+
+      // =========================================================================
+      // 7. POINTER & TOUCH GLISSANDO SUPPORT ON KEYS
+      // =========================================================================
+      function attachPointerListeners(btn, keyObj) {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          ensureAudioContext();
+          try {
+            btn.setPointerCapture(e.pointerId);
+          } catch (_) {}
+          state.pressedPointers.set(e.pointerId, keyObj.id);
+          noteOn(keyObj, 'user');
+        });
+
+        btn.addEventListener('pointermove', (e) => {
+          if (!state.pressedPointers.has(e.pointerId)) return;
+          const currentKeyId = state.pressedPointers.get(e.pointerId);
+          const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+          const keyBtn = targetEl ? targetEl.closest('.white-key, .black-key') : null;
+          if (!keyBtn) return;
+
+          const hoveredKeyId = keyBtn.id.replace(/^el-/, '');
+          if (hoveredKeyId && hoveredKeyId !== currentKeyId) {
+            const prevKey = allKeysById.get(currentKeyId);
+            const nextKey = allKeysById.get(hoveredKeyId);
+            if (prevKey) noteOff(prevKey, 'user');
+            if (nextKey) {
+              state.pressedPointers.set(e.pointerId, nextKey.id);
+              noteOn(nextKey, 'user');
+            }
+          }
+        });
+
+        const releasePointer = (e) => {
+          if (!state.pressedPointers.has(e.pointerId)) return;
+          const keyId = state.pressedPointers.get(e.pointerId);
+          state.pressedPointers.delete(e.pointerId);
+          const k = allKeysById.get(keyId);
+          if (k) noteOff(k, 'user');
+        };
+
+        btn.addEventListener('pointerup', releasePointer);
+        btn.addEventListener('pointercancel', releasePointer);
+        btn.addEventListener('contextmenu', (e) => e.preventDefault());
+      }
+
+      // =========================================================================
+      // 8. COMPUTER KEYBOARD MAPPING (POLYPHONIC)
+      // =========================================================================
+      const pcLookup = new Map();
+      [...topKeys, ...bottomKeys].forEach((k) => {
+        if (k.pcShortcut) {
+          pcLookup.set(k.pcShortcut.toLowerCase(), k);
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        // Ignore shortcuts when typing in an input/textarea
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+        const normalized = e.key.toLowerCase();
+        const mappedKey = pcLookup.get(normalized);
+        if (!mappedKey) return;
+
+        // Prevent browser scrolling or default key actions on mapped keys
+        if (['/', '\'', ' ', 'Tab', 'Alt'].includes(e.key)) {
+          e.preventDefault();
+        }
+
+        if (e.repeat || state.pressedPcKeys.has(normalized)) return;
+        state.pressedPcKeys.add(normalized);
+        ensureAudioContext();
+        noteOn(mappedKey, 'user');
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const normalized = e.key.toLowerCase();
+        if (!state.pressedPcKeys.has(normalized)) return;
+        state.pressedPcKeys.delete(normalized);
+        const mappedKey = pcLookup.get(normalized);
+        if (mappedKey) {
+          noteOff(mappedKey, 'user');
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        state.pressedPcKeys.clear();
+        state.pressedPointers.clear();
+        stopAllActiveNotes();
+      });
+
+      // =========================================================================
+      // 9. INSTRUMENT SELECTION & VOLUME CONTROLS
+      // =========================================================================
+      function setManualInstrument(manualName, selected) {
+        if (!INSTRUMENT_INFO[selected] || !state.instruments[manualName]) return;
+        state.instruments[manualName] = selected;
+
+        const isTop = manualName === 'top';
+        const gridEl = isTop ? dom.topInstrumentGrid : dom.bottomInstrumentGrid;
+        const descEl = isTop ? dom.topInstrumentDesc : dom.bottomInstrumentDesc;
+
+        gridEl.querySelectorAll('button[data-instrument]').forEach((btn) => {
+          const isSelected = btn.getAttribute('data-instrument') === selected;
+          btn.classList.remove(
+            'bg-sky-500', 'text-slate-950', 'border-sky-300', 'shadow-md', 'shadow-sky-500/20',
+            'bg-violet-500', 'border-violet-300', 'shadow-violet-500/20',
+            'bg-slate-900/85', 'hover:bg-slate-800', 'text-slate-200', 'border-slate-700/80'
+          );
+
+          if (isSelected) {
+            if (isTop) {
+              btn.classList.add('bg-sky-500', 'text-slate-950', 'border-sky-300', 'shadow-md', 'shadow-sky-500/20');
+            } else {
+              btn.classList.add('bg-violet-500', 'text-slate-950', 'border-violet-300', 'shadow-md', 'shadow-violet-500/20');
+            }
+          } else {
+            btn.classList.add('bg-slate-900/85', 'hover:bg-slate-800', 'text-slate-200', 'border-slate-700/80');
+          }
+        });
+
+        descEl.textContent = INSTRUMENT_INFO[selected].description;
+        ensureAudioContext();
+      }
+
+      dom.topInstrumentGrid.querySelectorAll('button[data-instrument]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const selected = btn.getAttribute('data-instrument');
+          setManualInstrument('top', selected);
+        });
+      });
+
+      dom.bottomInstrumentGrid.querySelectorAll('button[data-instrument]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const selected = btn.getAttribute('data-instrument');
+          setManualInstrument('bottom', selected);
+        });
+      });
+
+      dom.masterVolSlider.addEventListener('input', () => {
+        const pct = Number(dom.masterVolSlider.value);
+        state.masterVolume = pct / 100;
+        dom.masterVolVal.textContent = `${pct}%`;
+        ensureAudioContext();
+        setGainsSmoothly();
+      });
+
+      dom.topVolSlider.addEventListener('input', () => {
+        const pct = Number(dom.topVolSlider.value);
+        state.topVolume = pct / 100;
+        dom.topVolVal.textContent = `${pct}%`;
+        ensureAudioContext();
+        setGainsSmoothly();
+      });
+
+      dom.bottomVolSlider.addEventListener('input', () => {
+        const pct = Number(dom.bottomVolSlider.value);
+        state.bottomVolume = pct / 100;
+        dom.bottomVolVal.textContent = `${pct}%`;
+        ensureAudioContext();
+        setGainsSmoothly();
+      });
+
+      // =========================================================================
+      // 10. RECORD, PLAYBACK (WITH PLAY/STOP STATE) & CLEAR CONTROLS
+      // =========================================================================
+      function updateTransportButtons() {
+        const hasNotes = state.recordedEvents.length > 0;
+
+        // Record button state
+        if (state.isRecording) {
+          dom.recordBtnLabel.textContent = 'Stop Record';
+          dom.recordIndicator.classList.add('recording-pulse');
+          dom.recordBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500');
+          dom.recordBtn.classList.add('bg-rose-700', 'hover:bg-rose-600', 'ring-2', 'ring-rose-300');
+        } else {
+          dom.recordBtnLabel.textContent = 'Record';
+          dom.recordIndicator.classList.remove('recording-pulse');
+          dom.recordBtn.classList.remove('bg-rose-700', 'hover:bg-rose-600', 'ring-2', 'ring-rose-300');
+          dom.recordBtn.classList.add('bg-rose-600', 'hover:bg-rose-500');
+        }
+
+        // Playback button state (Play / Stop)
+        dom.playbackBtn.disabled = state.isRecording || !hasNotes;
+        if (state.isPlaying) {
+          dom.playbackIcon.textContent = '■';
+          dom.playbackBtnLabel.textContent = 'Stop';
+          dom.playbackBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+          dom.playbackBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+        } else {
+          dom.playbackIcon.textContent = '▶';
+          dom.playbackBtnLabel.textContent = 'Playback';
+          dom.playbackBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+          dom.playbackBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+        }
+
+        // Clear button state
+        dom.clearBtn.disabled = state.isRecording || state.isPlaying || !hasNotes;
+
+        // Status badge
+        if (state.isRecording) {
+          dom.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 recording-pulse';
+          dom.statusLabel.textContent = 'Recording';
+          dom.statusLabel.className = 'text-xs font-bold uppercase tracking-wider text-rose-300';
+        } else if (state.isPlaying) {
+          dom.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+          dom.statusLabel.textContent = 'Playing Back';
+          dom.statusLabel.className = 'text-xs font-bold uppercase tracking-wider text-amber-300';
+        } else {
+          dom.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+          dom.statusLabel.textContent = 'Ready';
+          dom.statusLabel.className = 'text-xs font-semibold uppercase tracking-wider text-slate-200';
+        }
+      }
+
+      function updateRecordingStatsUI() {
+        const noteOnCount = state.recordedEvents.filter((ev) => ev.type === 'on').length;
+        const maxTime = state.recordedEvents.reduce((acc, ev) => Math.max(acc, ev.time), 0);
+        state.totalRecordedDuration = maxTime;
+        dom.recordedCount.textContent = String(noteOnCount);
+        dom.recordedDuration.textContent = `${maxTime.toFixed(1)}s`;
+      }
+
+      function stopPlayback() {
+        state.playbackTimers.forEach((timerId) => clearTimeout(timerId));
+        state.playbackTimers = [];
+        state.isPlaying = false;
+        stopAllActiveNotes();
+        updateTransportButtons();
+      }
+
+      function startPlayback() {
+        if (!state.recordedEvents.length || state.isRecording) return;
+        ensureAudioContext();
+        stopPlayback();
+
+        state.isPlaying = true;
+        updateTransportButtons();
+
+        const firstEventTime = state.recordedEvents[0].time || 0;
+        let lastOffsetMs = 0;
+
+        state.recordedEvents.forEach((ev) => {
+          const offsetMs = Math.max(0, (ev.time - firstEventTime) * 1000);
+          lastOffsetMs = Math.max(lastOffsetMs, offsetMs);
+          const keyObj = allKeysById.get(ev.keyId);
+          if (!keyObj) return;
+
+          const timerId = setTimeout(() => {
+            if (!state.isPlaying) return;
+            if (ev.type === 'on') {
+              const replayInstrument = ev.instrument || state.instruments[keyObj.manual];
+              noteOn(keyObj, 'playback', replayInstrument);
+            } else if (ev.type === 'off') {
+              noteOff(keyObj, 'playback', ev.instrument);
+            }
+          }, offsetMs);
+
+          state.playbackTimers.push(timerId);
+        });
+
+        const finishTimer = setTimeout(() => {
+          if (state.isPlaying) {
+            stopPlayback();
+          }
+        }, lastOffsetMs + 350);
+
+        state.playbackTimers.push(finishTimer);
+      }
+
+      dom.recordBtn.addEventListener('click', () => {
+        ensureAudioContext();
+
+        if (state.isPlaying) {
+          stopPlayback();
+        }
+
+        if (!state.isRecording) {
+          // Start fresh recording
+          state.recordedEvents = [];
+          state.totalRecordedDuration = 0;
+          state.isRecording = true;
+          state.recordStartTime = performance.now();
+          updateRecordingStatsUI();
+          updateTransportButtons();
+          showMessage('Recording started — play any keys on the Top or Bottom manual.', 'record');
+        } else {
+          // Stop recording
+          state.isRecording = false;
+          updateRecordingStatsUI();
+          updateTransportButtons();
+          const notesRecorded = state.recordedEvents.filter((ev) => ev.type === 'on').length;
+          if (notesRecorded > 0) {
+            showMessage(`Recording stopped (${notesRecorded} notes captured). Press Playback to listen.`, 'success');
+          } else {
+            showMessage('Recording stopped with no notes captured.', 'info');
+          }
+        }
+      });
+
+      dom.playbackBtn.addEventListener('click', () => {
+        if (state.isPlaying) {
+          stopPlayback();
+        } else {
+          startPlayback();
+        }
+      });
+
+      dom.clearBtn.addEventListener('click', () => {
+        if (state.isRecording || state.isPlaying) return;
+        state.recordedEvents = [];
+        state.totalRecordedDuration = 0;
+        stopAllActiveNotes();
+        updateRecordingStatsUI();
+        updateTransportButtons();
+        showMessage('Recorded notes cleared.', 'info');
+      });
+
+      // =========================================================================
+      // 11. INITIALIZATION
+      // =========================================================================
+      renderManual(dom.topManualEl, topKeys);
+      renderManual(dom.bottomManualEl, bottomKeys);
+      updateRecordingStatsUI();
+      updateTransportButtons();
+    })();
+  </script>
+</body>
+</html>
