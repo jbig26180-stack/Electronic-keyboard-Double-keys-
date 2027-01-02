@@ -1,171 +1,245 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Electronic Keyboard</title>
-<style>
-  body { margin: 0; padding: 20px; background: #1b1b22; color: #eee; font-family: Arial, sans-serif; text-align: center; }
-  h1 { font-size: 1.4rem; }
-  #controls { margin-bottom: 16px; }
-  select, button { font-size: 1rem; padding: 6px 10px; margin: 0 4px; }
-  .row-label { margin: 18px 0 6px; font-size: 0.9rem; color: #aaa; }
-  .keyboard { position: relative; display: inline-block; height: 180px; user-select: none; touch-action: none; }
-  .white { position: relative; display: inline-block; width: 56px; height: 180px; background: #fff; border: 1px solid #333; border-radius: 0 0 6px 6px; box-sizing: border-box; vertical-align: top; cursor: pointer; }
-  .white.active { background: #9ad1ff; }
-  .black { position: absolute; top: 0; width: 34px; height: 110px; background: #111; border-radius: 0 0 5px 5px; z-index: 2; cursor: pointer; }
-  .black.active { background: #3a7bd5; }
-  .label { position: absolute; bottom: 6px; width: 100%; text-align: center; font-size: 0.75rem; color: #555; pointer-events: none; }
-</style>
-</head>
-<body>
-<h1>Electronic Keyboard</h1>
-<div id="controls">
-  <label>Sound:
-    <select id="wave">
-      <option value="sine">Sine</option>
-      <option value="square">Square</option>
-      <option value="sawtooth">Sawtooth</option>
-      <option value="triangle" selected>Triangle</option>
-    </select>
-  </label>
-</div>
-
-<div class="row-label">Upper keys (computer keys Q to P, with number keys for sharps)</div>
-<div class="keyboard" id="upper"></div>
-
-<div class="row-label">Lower keys (computer keys Z to M, with S D G H J for sharps)</div>
-<div class="keyboard" id="lower"></div>
-
-<script>
 (function () {
-  var ctx = null;
-  var voices = {};
+  'use strict';
 
-  function getCtx() {
-    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
-    if (ctx.state === 'suspended') { ctx.resume(); }
-    return ctx;
-  }
+  // =========================================================================
+  // 1. KEYBOARD SPECIFICATION: 26 SEQUENTIAL KEYS PER MANUAL (WHITE + BLACK)
+  // =========================================================================
+  // Starting on C and stepping chromatically for 26 keys gives semitone offsets 0..25:
+  // 0:C, 1:C#, 2:D, 3:D#, 4:E, 5:F, 6:F#, 7:G, 8:G#, 9:A, 10:A#, 11:B,
+  // 12:C, 13:C#, 14:D, 15:D#, 16:E, 17:F, 18:F#, 19:G, 20:G#, 21:A, 22:A#, 23:B,
+  // 24:C, 25:C# -> Wait: let's check white vs black count!
+  // In 24 semitones (2 full octaves C..B): 14 white keys + 10 black keys = 24 keys.
+  // Adding 2 more semitones (24: C, 25: C#): 15 white keys + 11 black keys = 26 keys,
+  // or starting on C and extending to D (26 semitones: 0..26 is 27 keys; 0..25 is 26 keys C4..C#6).
+  // Let's build exact 26 sequential keys starting at baseMidi (C4=60 for Top, C3=48 for Bottom)
+  // for indices 0..25 (26 keys total per manual, including black sharp/flat notes).
 
-  function freq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+  const NOTE_NAMES_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const NOTE_NAMES_FLAT  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
-  function startNote(id, midi) {
-    if (voices[id]) return;
-    var c = getCtx();
-    var osc = c.createOscillator();
-    var gain = c.createGain();
-    osc.type = document.getElementById('wave').value;
-    osc.frequency.value = freq(midi);
-    gain.gain.setValueAtTime(0, c.currentTime);
-    gain.gain.linearRampToValueAtTime(0.3, c.currentTime + 0.02);
-    osc.connect(gain);
-    gain.connect(c.destination);
-    osc.start();
-    voices[id] = { osc: osc, gain: gain };
-  }
-
-  function stopNote(id) {
-    var v = voices[id];
-    if (!v) return;
-    var c = getCtx();
-    v.gain.gain.cancelScheduledValues(c.currentTime);
-    v.gain.gain.setValueAtTime(v.gain.gain.value, c.currentTime);
-    v.gain.gain.linearRampToValueAtTime(0, c.currentTime + 0.08);
-    v.osc.stop(c.currentTime + 0.1);
-    delete voices[id];
-  }
-
-  // One octave layout: white keys and the black key that follows them (or null)
-  var whites = [
-    { name: 'C', semi: 0, black: 1 },
-    { name: 'D', semi: 2, black: 3 },
-    { name: 'E', semi: 4, black: null },
-    { name: 'F', semi: 5, black: 6 },
-    { name: 'G', semi: 7, black: 8 },
-    { name: 'A', semi: 9, black: 10 },
-    { name: 'B', semi: 11, black: null }
+  // Computer keyboard shortcut mappings (Top manual = upper/number rows; Bottom manual = middle/lower rows)
+  const TOP_PC_KEYS = [
+    '1', '2', '3', '4', '5', '6', '7', '8', '9', '0',
+    'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p',
+    '[', ']', '\\', '-', '=', '`'
   ];
 
-  var keyMap = {}; // computer key -> element
+  const BOTTOM_PC_KEYS = [
+    'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';',
+    '\'', 'z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.',
+    '/', 'Shift', 'Enter', 'Tab', 'Alt', 'Control'
+  ];
 
-  function build(containerId, startMidi, octaves, whiteKeys, blackKeys) {
-    var box = document.getElementById(containerId);
-    var wKeyIndex = 0;
-    var bKeyIndex = 0;
-    var whiteWidth = 56;
-    var count = 0;
+  const INSTRUMENT_INFO = {
+    piano: {
+      label: 'Piano',
+      description: 'Grand Piano · Crisp hammer transient with warm harmonic decay'
+    },
+    organ: {
+      label: 'Church Organ',
+      description: 'Church Organ · Additive pipe drawbar harmonics with cathedral sustain'
+    },
+    saxophone: {
+      label: 'Saxophone',
+      description: 'Saxophone · Warm brassy reed formant filter with expressive vibrato'
+    },
+    trumpet: {
+      label: 'Trumpet',
+      description: 'Trumpet · Bright brass harmonic bite with dynamic filter sweep'
+    },
+    violin: {
+      label: 'Violin',
+      description: 'Violin · Bowed sawtooth warmth with gentle bow swell and vibrato'
+    },
+    harp: {
+      label: 'Harp',
+      description: 'Harp · Plucked string resonance with shimmering upper partials'
+    }
+  };
 
-    for (var o = 0; o < octaves; o++) {
-      for (var i = 0; i < whites.length; i++) {
-        var w = whites[i];
-        var midi = startMidi + o * 12 + w.semi;
-        var wd = document.createElement('div');
-        wd.className = 'white';
-        wd.dataset.midi = midi;
-        wd.dataset.id = containerId + '-w' + midi;
-        var lab = document.createElement('div');
-        lab.className = 'label';
-        lab.textContent = whiteKeys[wKeyIndex] ? whiteKeys[wKeyIndex].toUpperCase() : '';
-        wd.appendChild(lab);
-        box.appendChild(wd);
-        if (whiteKeys[wKeyIndex]) { keyMap[whiteKeys[wKeyIndex]] = wd; }
-        wKeyIndex++;
+  function buildManualKeys(manualId, baseMidi, pcKeyMap) {
+    const keys = [];
+    for (let i = 0; i < 26; i++) {
+      const midi = baseMidi + i;
+      const noteIndex = ((midi % 12) + 12) % 12;
+      const octave = Math.floor(midi / 12) - 1;
+      const sharpName = NOTE_NAMES_SHARP[noteIndex];
+      const flatName = NOTE_NAMES_FLAT[noteIndex];
+      const isBlack = sharpName.includes('#');
+      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      const pcShortcut = pcKeyMap[i] || '';
 
-        if (w.black !== null) {
-          var bd = document.createElement('div');
-          bd.className = 'black';
-          bd.dataset.midi = startMidi + o * 12 + w.black;
-          bd.dataset.id = containerId + '-b' + bd.dataset.midi;
-          bd.style.left = (count * whiteWidth + whiteWidth - 17) + 'px';
-          box.appendChild(bd);
-          if (blackKeys[bKeyIndex]) { keyMap[blackKeys[bKeyIndex]] = bd; }
-          bKeyIndex++;
-        }
-        count++;
+      keys.push({
+        id: `${manualId}-k${i}`,
+        manual: manualId,
+        index: i,
+        midi,
+        freq,
+        noteName: `${sharpName}${octave}`,
+        shortLabel: isBlack ? `${sharpName}/${flatName}` : `${sharpName}${octave}`,
+        displayLabel: `${sharpName}${octave}`,
+        isBlack,
+        pcShortcut
+      });
+    }
+    return keys;
+  }
+
+  const topKeys = buildManualKeys('top', 60, TOP_PC_KEYS);          // C4 .. C#6 (26 keys)
+  const bottomKeys = buildManualKeys('bottom', 48, BOTTOM_PC_KEYS); // C3 .. C#5 (26 keys)
+  const allKeysById = new Map();
+  [...topKeys, ...bottomKeys].forEach((k) => allKeysById.set(k.id, k));
+
+  // =========================================================================
+  // 2. APPLICATION STATE
+  // =========================================================================
+  const state = {
+    instrument: 'piano',
+    masterVolume: 0.8,
+    topVolume: 0.85,
+    bottomVolume: 0.85,
+    activeVoices: new Map(),      // keyId -> { stop: function, manual: 'top'|'bottom' }
+    pressedPointers: new Map(),   // pointerId -> keyId
+    pressedPcKeys: new Set(),     // normalized pc key string -> keyId
+    isRecording: false,
+    recordStartTime: 0,
+    recordedEvents: [],           // { type: 'on'|'off', keyId, manual, time }
+    totalRecordedDuration: 0,
+    isPlaying: false,
+    playbackTimers: [],
+    playbackActiveKeys: new Set()
+  };
+
+  // =========================================================================
+  // 3. DOM REFERENCES & MESSAGE BANNER HELPER
+  // =========================================================================
+  const dom = {
+    topManualEl: document.getElementById('top-manual-keys'),
+    bottomManualEl: document.getElementById('bottom-manual-keys'),
+    topActiveNotesEl: document.getElementById('top-active-notes'),
+    bottomActiveNotesEl: document.getElementById('bottom-active-notes'),
+    instrumentGrid: document.getElementById('instrument-grid'),
+    instrumentDesc: document.getElementById('active-instrument-desc'),
+    recordBtn: document.getElementById('record-btn'),
+    recordIndicator: document.getElementById('record-indicator'),
+    recordBtnLabel: document.getElementById('record-btn-label'),
+    playbackBtn: document.getElementById('playback-btn'),
+    playbackIcon: document.getElementById('playback-icon'),
+    playbackBtnLabel: document.getElementById('playback-btn-label'),
+    clearBtn: document.getElementById('clear-btn'),
+    masterVolSlider: document.getElementById('master-volume'),
+    topVolSlider: document.getElementById('top-volume'),
+    bottomVolSlider: document.getElementById('bottom-volume'),
+    masterVolVal: document.getElementById('master-volume-val'),
+    topVolVal: document.getElementById('top-volume-val'),
+    bottomVolVal: document.getElementById('bottom-volume-val'),
+    statusDot: document.getElementById('status-dot'),
+    statusLabel: document.getElementById('status-label'),
+    recordedCount: document.getElementById('recorded-count'),
+    recordedDuration: document.getElementById('recorded-duration'),
+    audioUnlockBtn: document.getElementById('audio-unlock-btn'),
+    banner: document.getElementById('message-banner'),
+    bannerText: document.getElementById('message-banner-text'),
+    bannerClose: document.getElementById('message-banner-close')
+  };
+
+  function showMessage(text, tone = 'info') {
+    dom.banner.classList.remove(
+      'hidden',
+      'bg-sky-500/15', 'border-sky-400/30', 'text-sky-200',
+      'bg-rose-500/15', 'border-rose-400/30', 'text-rose-200',
+      'bg-emerald-500/15', 'border-emerald-400/30', 'text-emerald-200'
+    );
+
+    if (tone === 'error' || tone === 'record') {
+      dom.banner.classList.add('bg-rose-500/15', 'border-rose-400/30', 'text-rose-200');
+    } else if (tone === 'success') {
+      dom.banner.classList.add('bg-emerald-500/15', 'border-emerald-400/30', 'text-emerald-200');
+    } else {
+      dom.banner.classList.add('bg-sky-500/15', 'border-sky-400/30', 'text-sky-200');
+    }
+
+    dom.bannerText.textContent = text;
+    dom.banner.classList.remove('hidden');
+  }
+
+  dom.bannerClose.addEventListener('click', () => {
+    dom.banner.classList.add('hidden');
+  });
+
+  // =========================================================================
+  // 4. WEB AUDIO API SYNTHESIZER ENGINE (6 INSTRUMENTS + MASTER & MANUAL GAINS)
+  // =========================================================================
+  let audioCtx = null;
+  let masterGain = null;
+  let topManualGain = null;
+  let bottomManualGain = null;
+  let compressorNode = null;
+
+  function ensureAudioContext() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        showMessage('Web Audio API is not supported in this browser.', 'error');
+        return null;
       }
+      audioCtx = new AudioContextClass();
+
+      compressorNode = audioCtx.createDynamicsCompressor();
+      compressorNode.threshold.setValueAtTime(-16, audioCtx.currentTime);
+      compressorNode.knee.setValueAtTime(20, audioCtx.currentTime);
+      compressorNode.ratio.setValueAtTime(6, audioCtx.currentTime);
+      compressorNode.attack.setValueAtTime(0.005, audioCtx.currentTime);
+      compressorNode.release.setValueAtTime(0.18, audioCtx.currentTime);
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(state.masterVolume, audioCtx.currentTime);
+
+      topManualGain = audioCtx.createGain();
+      topManualGain.gain.setValueAtTime(state.topVolume, audioCtx.currentTime);
+
+      bottomManualGain = audioCtx.createGain();
+      bottomManualGain.gain.setValueAtTime(state.bottomVolume, audioCtx.currentTime);
+
+      topManualGain.connect(compressorNode);
+      bottomManualGain.connect(compressorNode);
+      compressorNode.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+    }
+
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+
+    updateAudioStatusBadge();
+    return audioCtx;
+  }
+
+  function updateAudioStatusBadge() {
+    if (!audioCtx || audioCtx.state !== 'running') {
+      dom.audioUnlockBtn.textContent = 'Enable Audio';
+      dom.audioUnlockBtn.classList.remove('bg-emerald-500/15', 'text-emerald-300', 'border-emerald-400/30');
+      dom.audioUnlockBtn.classList.add('bg-sky-500/15', 'text-sky-300', 'border-sky-400/30');
+    } else {
+      dom.audioUnlockBtn.textContent = 'Audio Active';
+      dom.audioUnlockBtn.classList.remove('bg-sky-500/15', 'text-sky-300', 'border-sky-400/30');
+      dom.audioUnlockBtn.classList.add('bg-emerald-500/15', 'text-emerald-300', 'border-emerald-400/30');
     }
   }
 
-  // Upper row: C5 upward. Lower row: C4 upward.
-  build('upper', 72, 1, ['q','w','e','r','t','y','u'], ['2','3','5','6','7']);
-  build('lower', 60, 1, ['z','x','c','v','b','n','m'], ['s','d','g','h','j']);
-
-  function press(el) {
-    el.classList.add('active');
-    startNote(el.dataset.id, parseInt(el.dataset.midi, 10));
-  }
-  function release(el) {
-    el.classList.remove('active');
-    stopNote(el.dataset.id);
-  }
-
-  // Mouse and touch
-  var keys = document.querySelectorAll('.white, .black');
-  keys.forEach(function (el) {
-    el.addEventListener('pointerdown', function (e) { e.preventDefault(); press(el); });
-    el.addEventListener('pointerup', function () { release(el); });
-    el.addEventListener('pointerleave', function () { release(el); });
-    el.addEventListener('pointercancel', function () { release(el); });
+  dom.audioUnlockBtn.addEventListener('click', () => {
+    const ctx = ensureAudioContext();
+    if (ctx) {
+      ctx.resume().then(() => {
+        updateAudioStatusBadge();
+        showMessage('Audio engine unlocked and ready.', 'success');
+      });
+    }
   });
 
-  // Computer keyboard
-  var down = {};
-  window.addEventListener('keydown', function (e) {
-    var k = e.key.toLowerCase();
-    if (down[k] || !keyMap[k]) return;
-    down[k] = true;
-    press(keyMap[k]);
-  });
-  window.addEventListener('keyup', function (e) {
-    var k = e.key.toLowerCase();
-    if (!keyMap[k]) return;
-    down[k] = false;
-    release(keyMap[k]);
-  });
-})();
-</script>
-</body>
-</html>
-            
+  function setGainsSmoothly() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    masterGain.gain.setTargetAtTime
+
           
